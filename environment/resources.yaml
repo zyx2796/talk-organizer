@@ -1,0 +1,55 @@
+# 运行环境与依赖（本 skill 实际用到的东西）
+# 版本策略：能用标准库就不用第三方；第三方缺失时逐级降级，并把降级写进 LIMITS.md。
+
+language: python
+python: ">=3.10"
+
+required:
+  - name: python-stdlib
+    why: zipfile/xml.etree/json/re/tempfile 读写 pptx 包、解析 PDF 流、出 PDF 与 PNG
+    install: 无需安装
+
+optional:
+  - name: PyMuPDF
+    python_import: fitz
+    why: 从 PDF 页里裁出真实图表（resources/pdf_figs.py）
+    missing_effect: 页面只保留图号引用与图注，不贴假图；LIMITS.md 记 pdf_figures.notes
+    install: python -m pip install pymupdf
+
+  - name: pypdf
+    python_import: pypdf
+    why: PDF 取文本（首选）
+    missing_effect: 回落 pdftotext，再回落内置 Flate 流解析
+    install: python -m pip install pypdf
+
+  - name: poppler-utils
+    binary: pdftotext
+    why: PDF 取文本（-layout 保留分栏）
+    missing_effect: 回落内置解析器，source_extractors 记为 builtin-stream-parser
+
+  - name: poppler-utils
+    binary: pdftoppm
+    why: 首张预览 PNG
+    missing_effect: 只出 PDF，不出 PNG
+
+  - name: LibreOffice
+    binary: soffice
+    why: 真实导出 PDF/PNG（导出渲染是评分项，缺它就只能记为未完成）
+    missing_effect: preview.mode=unavailable，status=partial，且**不会**用示意图冒充导出
+    install: 容器内由题目提供的 office-renderer 资源带入
+
+  - name: Noto Sans CJK SC
+    why: 中文页面的备用字形；缺失时声明 Microsoft YaHei / Arial 由渲染器替换
+    missing_effect: 渲染器替换字体，LIMITS.md 提示
+
+external_services: none      # 不调用任何外部模型或网络接口
+network_calls: none
+writes:
+  - /app/output     # 交付物
+  - /app/work       # 中间件：BRIEF.json、media/、layout_proof.json
+
+limits:
+  files: 50          # 文本文件数上限（本包 20 个）
+  file_bytes: 524288 # 单文件 500KB
+  total_bytes: 2097152
+  symlinks: none
